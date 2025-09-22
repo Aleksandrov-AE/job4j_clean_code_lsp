@@ -6,27 +6,65 @@ public class SimpleMenu implements Menu {
 
     private final List<MenuItem> rootElements = new ArrayList<>();
 
+
     @Override
     public boolean add(String parentName, String childName, ActionDelegate actionDelegate) {
-   /*  добавьте реализацию*/
-        return  false;
+        boolean added = false;
+        Objects.requireNonNull(childName);
+        Objects.requireNonNull(actionDelegate);
+        if(Objects.equals(parentName, Menu.ROOT)) {
+            boolean existRoot = rootElements.stream().anyMatch(item -> item.getName().equals(childName));
+            if(!existRoot) {
+                rootElements.add(new SimpleMenuItem(childName, actionDelegate));
+                added = true;
+            }
+        } else {
+            Optional<ItemInfo> parentOpt = findItem(parentName);
+            if(parentOpt.isPresent()) {
+                MenuItem menuItem = parentOpt.get().menuItem;
+                boolean existChildren = menuItem.getChildren().stream().anyMatch(item -> item.getName().equals(childName));
+                if(!existChildren) {
+                    menuItem.getChildren().add(new SimpleMenuItem(childName, actionDelegate));
+                    added = true;
+                }
+            }
+        }
+    return added;
     }
+
 
     @Override
     public Optional<MenuItemInfo> select(String itemName) {
-        /*  добавьте реализацию*/
-        return null;
+        return findItem(itemName).map(itemInfo -> new MenuItemInfo(itemInfo.menuItem, itemInfo.number));
     }
 
     @Override
     public Iterator<MenuItemInfo> iterator() {
-        /*  добавьте реализацию*/
-        return null;
+        DFSIterator dfsIterator = new DFSIterator();
+        return new Iterator<>() {
+            @Override
+            public boolean hasNext() {
+                return dfsIterator.hasNext();
+            }
+            @Override
+            public MenuItemInfo next() {
+                ItemInfo next = dfsIterator.next();
+                return new MenuItemInfo(next.menuItem, next.number);
+            }
+        };
     }
 
     private Optional<ItemInfo> findItem(String name) {
-        /*  добавьте реализацию*/
-        return null;
+        Optional<ItemInfo> itemInfoResult = Optional.empty();
+        Objects.requireNonNull(name, "name must not be null");
+        DFSIterator dfsIterator = new DFSIterator();
+        while (dfsIterator.hasNext()) {
+            ItemInfo itemInfo = dfsIterator.next();
+            if(itemInfo.menuItem.getName().equals(name)) {
+                itemInfoResult = Optional.of(itemInfo);
+            }
+        }
+        return itemInfoResult;
     }
 
     private static class SimpleMenuItem implements MenuItem {
